@@ -2,7 +2,7 @@
 
 # `embedded-fsm`
 
-**Machine à états finis légère, déterministe et sans allocation pour les systèmes embarqués.**
+**A lightweight, deterministic, allocation-free finite state machine for embedded systems.**
 
 [![Rust 2024](https://img.shields.io/badge/Rust-2024-orange?logo=rust)](https://www.rust-lang.org/)
 [![no_std](https://img.shields.io/badge/no__std-supported-success)](https://docs.rust-embedded.org/book/intro/no-std.html)
@@ -13,40 +13,40 @@
 
 ---
 
-`embedded-fsm` est une machine à états finis (FSM) déterministe et sans allocation, conçue pour les systèmes embarqués à ressources limitées. Elle prend en charge les environnements `no_std`, interdit le code `unsafe` et fournit une gestion explicite des erreurs de transition.
+`embedded-fsm` is a deterministic, allocation-free finite state machine (FSM) designed for resource-constrained embedded systems. It supports `no_std` environments, forbids `unsafe` code, and provides explicit transition error handling.
 
-## ✨ Pourquoi embedded-fsm ?
+## ✨ Why embedded-fsm?
 
-- **Légère :** implémentation minimale adaptée aux microcontrôleurs.
-- **Déterministe :** transitions d'état explicites et reproductibles.
-- **Économe en mémoire :** aucune allocation sur le tas (*heap*).
-- **Orientée sûreté :** interdit le code `unsafe`.
-- **Hooks de cycle de vie :** prend en charge `on_enter`, `on_exit` et `on_transition`.
-- **Gestion explicite des erreurs :** les transitions invalides renvoient une erreur `TransitionError`.
-- **Exécution observable :** comptabilise les transitions réussies et expose l'état courant de la machine.
-- **Transitions globales :** prise en charge des événements universels ou d'urgence via global_step depuis n'importe quel état.
+- **Lightweight:** minimal implementation suited to microcontrollers.
+- **Deterministic:** explicit and reproducible state transitions.
+- **Memory-efficient:** no heap allocations.
+- **Safety-oriented:** forbids `unsafe` code.
+- **Lifecycle hooks:** supports `on_enter`, `on_exit`, and `on_transition`.
+- **Explicit error handling:** invalid transitions return a `TransitionError`.
+- **Observable execution:** counts successful transitions and exposes the machine's current state.
+- **Global transitions:** supports universal or emergency events via `global_step` from any state.
 
-## 🔧 Fonctionnalités
+## 🔧 Features
 
-- Gestion explicite de l'état courant.
-- Transitions pilotées par des événements via `dispatch` (un appel = au maximum une transition).
-- Résultats de transition typés à l'aide de `Result`.
-- Réinitialisation de la machine via `reset`.
-- Vérification de l'état courant via `is_in_state`.
-- Comptage sécurisé des transitions réussies via `transition_count` (avec protection anti-débordement `saturating_add`).
-- Hooks de cycle de vie lors de l'entrée dans un état, de la sortie d'un état et des transitions.
-- Accès à la machine sous-jacente via `machine()` et `machine_mut()`.
+- Explicit current-state management.
+- Event-driven transitions through `dispatch` (one call performs at most one transition).
+- Typed transition results using `Result`.
+- Machine reset through `reset`.
+- Current-state checks through `is_in_state`.
+- Safe counting of successful transitions through `transition_count` (with `saturating_add` overflow protection).
+- Lifecycle hooks when entering a state, leaving a state, and transitioning.
+- Access to the underlying machine through `machine()` and `machine_mut()`.
 
 ## 📦 Installation
 
-Ajoutez la dépendance à votre fichier `Cargo.toml` :
+Add the dependency to your `Cargo.toml` file:
 
 ```toml
 [dependencies]
 embedded-fsm = "0.9"
 ```
 
-## 🚀 Démarrage rapide
+## 🚀 Quick start
 
 ```rust
 use embedded_fsm::{Fsm, StateMachine, TransitionError};
@@ -111,7 +111,7 @@ fn main() {
     assert_eq!(fsm.transition_count(), 1);
     assert_eq!(fsm.machine().activation_count, 1);
 
-    // Les transitions invalides sont explicitement rejetées.
+    // Invalid transitions are explicitly rejected.
     assert_eq!(
         fsm.dispatch(Event::ButtonPressed),
         Err(TransitionError::InvalidTransition)
@@ -121,59 +121,56 @@ fn main() {
 
 ## 🧩 Architecture
 
-La bibliothèque sépare la logique de transition de la machine à états de son
-moteur d'exécution.
+The library separates a state machine's transition logic from its runtime engine.
 
 ### `StateMachine`
 
-Définit le comportement de la machine :
+Defines the machine's behavior:
 
-- `initial_state()` définit l'état initial.
-- `step()` évalue un événement et détermine l'état suivant.
-- `on_enter`, `on_exit` et `on_transition` fournissent des hooks de cycle de vie
-  optionnels.
-- `global_step()`:  intercepte les événements globaux depuis n'importe quel état (optionnel).
+- `initial_state()` defines the initial state.
+- `step()` evaluates an event and determines the next state.
+- `on_enter`, `on_exit`, and `on_transition` provide optional lifecycle hooks.
+- `global_step()` intercepts global events from any state (optional).
 
 ### `Fsm`
 
-Gère l'exécution et expose les opérations suivantes :
+Manages execution and exposes the following operations:
 
-| Méthode | Description |
+| Method | Description |
 | --- | --- |
-| `dispatch(event)` | Traite un événement et renvoie le résultat de la transition. |
-| `state()` | Renvoie l'état courant. |
-| `is_in_state(state)` | Vérifie si la machine se trouve dans un état donné. |
-| `transition_count()` | Renvoie le nombre de transitions réussies. |
-| `machine()` | Fournit un accès en lecture à la machine sous-jacente. |
-| `machine_mut()` | Fournit un accès mutable à la machine sous-jacente. |
-| `reset()` | Réinitialise la FSM à son état initial. |
+| `dispatch(event)` | Processes an event and returns the transition result. |
+| `state()` | Returns the current state. |
+| `is_in_state(state)` | Checks whether the machine is in a given state. |
+| `transition_count()` | Returns the number of successful transitions. |
+| `machine()` | Provides read-only access to the underlying machine. |
+| `machine_mut()` | Provides mutable access to the underlying machine. |
+| `reset()` | Resets the FSM to its initial state. |
 
-## 🎯 Objectifs de conception
+## 🎯 Design goals
 
-- Garantir un comportement prévisible des transitions d'état.
-- Éviter toute allocation sur le tas.
-- Assurer la compatibilité avec les environnements `no_std`.
-- Gérer explicitement les transitions invalides.
-- Minimiser la surcharge à l'exécution pour les applications embarquées.
+- Ensure predictable state-transition behavior.
+- Avoid all heap allocations.
+- Support `no_std` environments.
+- Handle invalid transitions explicitly.
+- Minimize runtime overhead for embedded applications.
 
-> **Périmètre :** ces propriétés de conception favorisent le développement de
-> systèmes embarqués soumis à des exigences de sûreté. Elles ne démontrent
-> toutefois pas, à elles seules, la conformité à une norme ISO et ne constituent
-> pas une certification pour les systèmes critiques.
+> **Scope:** These design properties support the development of embedded
+> systems subject to safety requirements. However, they do not by themselves
+> demonstrate compliance with any ISO standard or certify the system for
+> safety-critical use.
 
-## 📚 Documentation et code source
+## 📚 Documentation and source code
 
-- [Documentation de l'API](https://docs.rs/embedded-fsm)
-- [Dépôt GitHub](https://github.com/jorgeandrecastro/embedded-fsm)
-- [Livre Rust Embedded](https://docs.rust-embedded.org/book/)
+- [API documentation](https://docs.rs/embedded-fsm)
+- [GitHub repository](https://github.com/jorgeandrecastro/embedded-fsm)
+- [The Embedded Rust Book](https://docs.rust-embedded.org/book/)
 
 ## 📝 Changelog
 
-Pour consulter l'historique détaillé de toutes les modifications, reportez-vous
-au [fichier CHANGELOG.md](CHANGELOG.md).
+For a detailed history of all changes, see the [CHANGELOG.md](CHANGELOG.md) file.
 
-## ⚖️ Licence
+## ⚖️ License
 
-Ce projet est distribué sous licence GPL-2.0-or-later.
+This project is distributed under the GPL-2.0-or-later license.
 
 Copyright (C) 2026 Jorge Andre Castro.

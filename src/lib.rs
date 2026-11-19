@@ -1,53 +1,53 @@
 // Copyright (C) 2026 Jorge Andre Castro
 //
-// Ce programme est un logiciel libre : vous pouvez le redistribuer et/ou le modifier
-// selon les termes de la Licence Publique Générale GNU telle que publiée par la
-// Free Software Foundation, soit la version 2 de la licence, soit (à votre convention)
-// n'importe quelle version ultérieure.
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU General Public License as published by the
+// Free Software Foundation, either version 2 of the License, or (at your option)
+// any later version.
 
 //! # embedded-fsm
 //!
-//! Machine à états finis (FSM) ultra-légère, synchrone et sans allocation (`no_std`)
-//! pour systèmes embarqués critiques (conformité ISO).
+//! An ultra-lightweight, synchronous, allocation-free (`no_std`) finite state
+//! machine (FSM) for safety-critical embedded systems.
 //!
-//! Zéro dépendance, sans `unsafe`, conçue pour des transitions déterministes.
+//! No dependencies, no `unsafe`, designed for deterministic transitions.
 //!
 //! ```rust
 //! use embedded_fsm::{StateMachine, Fsm, TransitionError};
 //!
 //! #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-//! enum Etat { Veille, Actif }
+//! enum State { Idle, Active }
 //!
 //! #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-//! enum Evenement { BoutonPressé, Timeout }
+//! enum Event { ButtonPressed, Timeout }
 //!
-//! struct MaMachine;
+//! struct MyMachine;
 //!
-//! impl StateMachine for MaMachine {
-//!     type State = Etat;
-//!     type Event = Evenement;
+//! impl StateMachine for MyMachine {
+//!     type State = State;
+//!     type Event = Event;
 //!     type Action = ();
 //!
 //!     fn initial_state() -> Self::State {
-//!         Etat::Veille
+//!         State::Idle
 //!     }
 //!
 //!     fn step(&mut self, current: Self::State, event: Self::Event) -> Result<(Self::State, Option<Self::Action>), TransitionError> {
 //!         match (current, event) {
-//!             (Etat::Veille, Evenement::BoutonPressé) => Ok((Etat::Actif, None)),
-//!             (Etat::Actif, Evenement::Timeout) => Ok((Etat::Veille, None)),
+//!             (State::Idle, Event::ButtonPressed) => Ok((State::Active, None)),
+//!             (State::Active, Event::Timeout) => Ok((State::Idle, None)),
 //!             _ => Err(TransitionError::InvalidTransition),
 //!         }
 //!     }
 //! }
 //!
-//! let mut fsm: Fsm<MaMachine> = Fsm::new(MaMachine);
-//! assert_eq!(fsm.state(), Etat::Veille);
-//! assert!(fsm.is_in_state(Etat::Veille));
+//! let mut fsm: Fsm<MyMachine> = Fsm::new(MyMachine);
+//! assert_eq!(fsm.state(), State::Idle);
+//! assert!(fsm.is_in_state(State::Idle));
 //!
-//! assert!(fsm.dispatch(Evenement::BoutonPressé).is_ok());
-//! assert_eq!(fsm.state(), Etat::Actif);
-//! assert!(fsm.is_in_state(Etat::Actif));
+//! assert!(fsm.dispatch(Event::ButtonPressed).is_ok());
+//! assert_eq!(fsm.state(), State::Active);
+//! assert!(fsm.is_in_state(State::Active));
 //! assert_eq!(fsm.transition_count(), 1);
 //! ```
 
@@ -55,51 +55,51 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-/// Erreurs possibles lors d'une tentative de transition de la machine à états.
+/// Errors that can occur when attempting a state-machine transition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransitionError {
-    /// La transition demandée n'est pas autorisée par la logique métier.
+    /// The requested transition is not allowed by the business logic.
     InvalidTransition,
 }
 
-/// Trait définissant le comportement d'une machine à états finis.
+/// A trait defining the behavior of a finite state machine.
 pub trait StateMachine {
-    /// Le type représentant les différents états (généralement un `enum`).
+    /// The type representing the different states (usually an `enum`).
     type State: Copy + PartialEq;
 
-    /// Le type représentant les événements déclenchant les transitions.
+    /// The type representing events that trigger transitions.
     type Event: Clone;
 
-    /// Type d'action optionnelle retournée lors d'une transition.
+    /// The type of the optional action returned during a transition.
     type Action;
 
-    /// Retourne l'état initial de la machine.
+    /// Returns the machine's initial state.
     fn initial_state() -> Self::State;
 
-    /// Calcule le nouvel état et l'action optionnelle associée, ou retourne une erreur.
+    /// Computes the new state and associated optional action, or returns an error.
     fn step(
         &mut self,
         _current: Self::State,
         event: Self::Event,
     ) -> Result<(Self::State, Option<Self::Action>), TransitionError>;
 
-    /// Action exécutée lors de l'entrée dans un nouvel état.
+    /// An action performed when entering a new state.
     fn on_enter(&mut self, _state: Self::State) {}
 
-    /// Action exécutée lors de la sortie d'un ancien état.
+    /// An action performed when leaving the previous state.
     fn on_exit(&mut self, _state: Self::State) {}
 
-    /// Hook optionnel appelé à chaque transition réussie pour la traçabilité.
+    /// An optional hook called after each successful transition for tracing.
     fn on_transition(&mut self, _from: Self::State, _event: &Self::Event, _to: Self::State) {}
 
-    /// Gère les événements globaux ou jokers depuis n'importe quel état.
-    /// Retourne `Some(next_state)` si l'événement est global, ou `None` pour retomber sur le `step` classique.
+    /// Handles global or wildcard events from any state.
+    /// Returns `Some(next_state)` for a global event, or `None` to fall back to the regular `step`.
     fn global_step(&mut self, _current: Self::State, _event: &Self::Event) -> Option<Self::State> {
         None
     }
 }
 
-/// Gestionnaire générique de FSM (zéro allocation, zéro coût d'abstraction).
+/// A generic FSM manager (zero allocations, zero-cost abstraction).
 pub struct Fsm<M: StateMachine> {
     state: M::State,
     machine: M,
@@ -107,13 +107,13 @@ pub struct Fsm<M: StateMachine> {
 }
 
 impl<M: StateMachine> Fsm<M> {
-    /// Retourne l'état actuel de la machine.
+    /// Returns the machine's current state.
     pub fn state(&self) -> M::State {
         self.state
     }
 
-    /// Réinitialise la machine à son état initial en déclenchant
-    /// les hooks de sortie et d'entrée si l'état actuel est différent.
+    /// Resets the machine to its initial state, triggering the exit and entry
+    /// hooks if the current state is different.
     pub fn reset(&mut self) {
         let initial = M::initial_state();
         if initial != self.state {
@@ -123,13 +123,13 @@ impl<M: StateMachine> Fsm<M> {
         }
     }
 
-    /// Vérifie si la machine se trouve dans l'état spécifié.
+    /// Checks whether the machine is in the specified state.
     pub fn is_in_state(&self, state: M::State) -> bool {
         self.state == state
     }
 
-    /// Crée une nouvelle instance de machine à états avec son état initial
-    /// et déclenche le hook d'entrée correspondant.
+    /// Creates a new state-machine instance with its initial state and triggers
+    /// the corresponding entry hook.
     pub fn new(mut machine: M) -> Self {
         let state = M::initial_state();
         machine.on_enter(state);
@@ -140,25 +140,25 @@ impl<M: StateMachine> Fsm<M> {
         }
     }
 
-    /// Retourne une référence mutable vers la machine interne.
+    /// Returns a mutable reference to the underlying machine.
     pub fn machine_mut(&mut self) -> &mut M {
         &mut self.machine
     }
 
-    /// Retourne une référence immuable vers la machine interne.
+    /// Returns an immutable reference to the underlying machine.
     pub fn machine(&self) -> &M {
         &self.machine
     }
 
-    /// Retourne le nombre total de transitions d'état réussies.
+    /// Returns the total number of successful state transitions.
     pub fn transition_count(&self) -> u32 {
         self.transition_count
     }
 
-    /// Traite un événement et effectue au maximum une transition.
+    /// Processes an event and performs at most one transition.
     ///
-    /// Chaque appel à `dispatch` exécute un seul `step`.
-    /// Aucune transition en cascade n'est exécutée implicitement.
+    /// Each call to `dispatch` executes one `step`.
+    /// No chained transitions are executed implicitly.
     #[must_use = "Le résultat de la transition doit être vérifié"]
     pub fn dispatch(
         &mut self,
@@ -169,15 +169,15 @@ impl<M: StateMachine> Fsm<M> {
     {
         let event_for_hook = event.clone();
 
-        // 1. Vérifie d'abord s'il s'agit d'un événement global ou joker
+        // 1. First check whether this is a global or wildcard event.
         let (next_state, action) = if let Some(global_next) = self.machine.global_step(self.state, &event) {
             (global_next, None)
         } else {
-            // 2. Sinon, on utilise la logique métier standard `step`
+            // 2. Otherwise, use the standard business logic in `step`.
             self.machine.step(self.state, event)?
         };
 
-        // Si une transition explicite se produit
+        // Process an explicit transition, if one occurred.
         if next_state != self.state {
             let old_state = self.state;
 
@@ -237,7 +237,7 @@ mod tests {
             }
         }
 
-        // Implémentation du test pour les transitions globales
+        // Test implementation for global transitions.
         fn global_step(&mut self, _current: Self::State, event: &Self::Event) -> Option<Self::State> {
             match event {
                 TestEvent::EmergencyStop => Some(TestState::Emergency),
@@ -291,7 +291,7 @@ mod tests {
         assert_eq!(fsm.state(), TestState::On);
         assert_eq!(fsm.transition_count(), 1);
 
-        // Vérification du rejet explicite de l'événement invalide
+        // Verify that the invalid event is explicitly rejected.
         assert_eq!(
             fsm.dispatch(TestEvent::InvalidEvent),
             Err(TransitionError::InvalidTransition)
@@ -336,11 +336,11 @@ mod tests {
         let mut fsm = Fsm::new(TestMachine);
         assert_eq!(fsm.state(), TestState::Off);
 
-        // On passe d'abord la machine à l'état "On"
+        // First move the machine to the "On" state.
         let _ = fsm.dispatch(TestEvent::Toggle);
         assert_eq!(fsm.state(), TestState::On);
 
-        // Déclenchement de l'événement global d'urgence depuis l'état "On"
+        // Trigger the global emergency event from the "On" state.
         assert!(fsm.dispatch(TestEvent::EmergencyStop).is_ok());
         assert_eq!(fsm.state(), TestState::Emergency);
     }
