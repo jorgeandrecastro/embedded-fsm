@@ -45,7 +45,7 @@ Add the dependency to your `Cargo.toml` file:
 
 ```toml
 [dependencies]
-embedded-fsm = "0.9"
+embedded-fsm = "0.10"
 ```
 
 ## 🚀 Quick start
