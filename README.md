@@ -6,7 +6,9 @@
 
 [![Rust 2024](https://img.shields.io/badge/Rust-2024-orange?logo=rust)](https://www.rust-lang.org/)
 [![no_std](https://img.shields.io/badge/no__std-supported-success)](https://docs.rust-embedded.org/book/intro/no-std.html)
-[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
+
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
+
 [![Documentation](https://docs.rs/embedded-fsm/badge.svg)](https://docs.rs/embedded-fsm)
 
 </div>
@@ -169,8 +171,16 @@ Manages execution and exposes the following operations:
 
 For a detailed history of all changes, see the [CHANGELOG.md](CHANGELOG.md) file.
 
-## ⚖️ License
+## 🛡️ License
 
-This project is distributed under the GPL-2.0-or-later license.
+Licensed under either of:
 
-Copyright (C) 2026 Jorge Andre Castro.
+    MIT license (http://opensource.org/licenses/MIT)
+
+    Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+
+at your option.
+
+## 🦅 About
+
+Developed by Jorge Andre Castro.
