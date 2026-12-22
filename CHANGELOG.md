@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-27
+
+### Added
+- **`peek()` method:** Returns the current state without consuming an event.
+- **`is_initial()` method:** Checks if the machine is in its initial state.
+- **`is_valid_state()` method:** Checks if the machine is in a valid state.
+- **`std` feature flag:** Enable standard library support (disabled by default).
+- **`serde` feature flag:** Enable serde serialization support for `Fsm`.
+- Updated `Fsm` struct with `#[derive(Debug)]`.
+- Improved documentation and Quick Start examples.
+
+### Changed
+- Bumped version to 0.11.0.
+- Reorganized README with new features and examples.
+
 ## [0.9.0] - 2026-10-17
 
 ### Added
