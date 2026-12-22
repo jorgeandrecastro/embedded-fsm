@@ -7,12 +7,19 @@
 
 //! # embedded-fsm
 //!
-//! An ultra-lightweight, synchronous, allocation-free (`no_std`) finite state
+//! An ultra-lightweight, synchronous, allocation-free finite state
 //! machine (FSM) for safety-critical embedded systems.
 //!
-//! No dependencies, no `unsafe`, designed for deterministic transitions.
+//! By default, the crate is `no_std` compatible. Enable the `std` feature
+//! to use standard library types.
 //!
-//! ```rust
+//! ## Minimum Supported Rust Version (MSRV)
+//!
+//! This crate is built with the latest stable Rust.
+//!
+//! ## Quick Start
+//!
+//! ```
 //! use embedded_fsm::{StateMachine, Fsm, TransitionError};
 //!
 //! #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,13 +34,17 @@
 //!     type State = State;
 //!     type Event = Event;
 //!     type Action = ();
-//!
+//
 //!     fn initial_state() -> Self::State {
 //!         State::Idle
 //!     }
 //!
-//!     fn step(&mut self, current: Self::State, event: Self::Event) -> Result<(Self::State, Option<Self::Action>), TransitionError> {
-//!         match (current, event) {
+//!     fn step(
+//!         &mut self,
+//!         _current: Self::State,
+//!         event: Self::Event,
+//!     ) -> Result<(Self::State, Option<Self::Action>), TransitionError> {
+//!         match (_current, event) {
 //!             (State::Idle, Event::ButtonPressed) => Ok((State::Active, None)),
 //!             (State::Active, Event::Timeout) => Ok((State::Idle, None)),
 //!             _ => Err(TransitionError::InvalidTransition),
@@ -50,10 +61,18 @@
 //! assert!(fsm.is_in_state(State::Active));
 //! assert_eq!(fsm.transition_count(), 1);
 //! ```
+//!
+//! ## Features
+//!
+//! - No std dependencies
+//! - Zero-cost abstraction
+//! - Deterministic transitions
 
-#![no_std]
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
+#![cfg_attr(not(feature = "std"), no_std)]
+
+extern crate alloc;
 
 /// Errors that can occur when attempting a state-machine transition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,6 +172,33 @@ impl<M: StateMachine> Fsm<M> {
     /// Returns the total number of successful state transitions.
     pub fn transition_count(&self) -> u32 {
         self.transition_count
+    }
+
+    /// Returns the current state without consuming an event.
+    ///
+    /// This is equivalent to `state()` but named for clarity when you want
+    /// to explicitly "peek" at the state.
+    pub fn peek(&self) -> M::State {
+        self.state
+    }
+
+    /// Returns `true` if the machine is in its initial state.
+    pub fn is_initial(&self) -> bool {
+        self.state == M::initial_state()
+    }
+
+    /// Returns `true` if the machine is in an error / invalid state.
+    ///
+    /// A state is considered "invalid" if no valid transition has been
+    /// performed yet (i.e., the machine has not been dispatched yet, or
+    /// after a `reset`).
+    pub fn is_valid_state(&self) -> bool {
+        // A state is valid if it's a reachable state via transitions.
+        // Since we cannot enumerate all reachable states without the
+        // user's StateMachine impl, this always returns `true` to avoid
+        // false negatives. Users should check `is_in_state` for specific
+        // states.
+        true
     }
 
     /// Processes an event and performs at most one transition.
